@@ -191,13 +191,13 @@ footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 0.92re
     <li class="now"><b>sealed</b>Execution complete. Credentials scanned, digests written, immutable.</li>
     <li><b>archived</b>Long-term storage. No further changes.</li>
   </ol>
-  <p class="prose muted">From the next release, <code>verify</code> fails any capsule that is not <code>sealed</code> or <code>archived</code>, so a sealed manifest edited back to <code>draft</code> no longer passes without an ID. The Marqov platform adds a <code>published</code> state for capsules shared with its community. That state is a platform feature and is not in the v1 spec.</p>
+  <p class="prose muted">From 0.2.5, <code>verify</code> fails any capsule that is not <code>sealed</code> or <code>archived</code>, so a sealed manifest edited back to <code>draft</code> no longer passes without an ID. The Marqov platform adds a <code>published</code> state for capsules shared with its community. That state is a platform feature and is not in the v1 spec.</p>
 </section>
 
 <section>
   <h2>Try it in two minutes</h2>
   <p class="prose">Python 3.10 or later. No account or credentials. The counts are illustrative, so nothing executes on a backend.</p>
-<pre>python -m pip install marqov-capsule==0.2.4
+<pre>python -m pip install marqov-capsule==0.2.5
 
 marqov-capsule init ./bell --name bell-state-v1 --paradigm gate-based --qubits 2
 echo '{"00": 512, "11": 488}' &gt; bell/results.json
@@ -296,6 +296,6 @@ marqov-capsule verify ./bell                <span class="c"># Integrity verifica
 </section>
 
 <footer>
-  <p>Describes marqov-capsule 0.2.4, November 2026. Questions: hello@marqov.ai</p>
+  <p>Describes marqov-capsule 0.2.5, November 2026. Questions: hello@marqov.ai</p>
 </footer>
 </div>
