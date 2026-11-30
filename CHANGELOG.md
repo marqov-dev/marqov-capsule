@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.5] — 2026-11-30
+
 ### Changed
 
 - `verify` (and `verify_integrity`, `open`, and `verify` on an archive) now
@@ -14,6 +16,9 @@
 - Spec §8: the credential check is best-effort, and its pattern list is left to
   each implementation rather than defined by reference to `CapsuleRedactor`
   (#109).
+- `docs/capsule-explainer.html`: a one-page introduction with diagrams of the
+  capsule layout, the digest chain and how Capsule fits with the SDK and
+  platform. The offline URL check now accepts `docs.marqov.ai` (#166).
 
 ## [0.2.4] — 2026-11-15
 
