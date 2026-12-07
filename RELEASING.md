@@ -93,6 +93,25 @@ create the GitHub release notes. Install the published package in a fresh
 environment and repeat acceptance. Confirm package metadata, license texts and
 public documentation links are usable.
 
+## 5. After the release
+
+The package is not the whole release. PyPI shows the README as it was at the
+tag, so fix user documentation before tagging, not after.
+
+- Documentation: every behaviour change in the changelog is reflected in the
+  README, the spec and CLI help. Check the project page on PyPI.
+- Issues: close the issues the release fixes, with a comment naming the
+  version.
+- Downstream pins: update applications and examples that pin
+  `marqov-capsule`, or open an issue in each for the bump. Note any behaviour
+  change they need to handle.
+- Announcement: a patch release needs only the GitHub release notes. A release
+  that changes the format, adds a capability or is the first one people will
+  hear about also gets a post on the Marqov website and an update to its
+  Capsule page.
+- Records: note the version, tag commit, release run and artifact hashes
+  wherever the team tracks releases.
+
 ## Corrections
 
 Before publication, fix and revalidate the candidate. If a TestPyPI artifact
