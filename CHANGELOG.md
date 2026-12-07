@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Documentation
+
+- The README's integrity verification section and CLI table now include the
+  lifecycle-state check that `verify` gained in 0.2.5.
+- `RELEASING.md` gains an after-release checklist: documentation, issues,
+  downstream pins, announcement and records.
+
 ## [0.2.5] — 2026-11-30
 
 ### Changed

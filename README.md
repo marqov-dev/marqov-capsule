@@ -75,7 +75,7 @@ The `marqov-capsule` command provides these subcommands:
 |---|---|
 | `marqov-capsule init` | Scaffold a new draft `capsule.yaml` in `DIRECTORY` |
 | `marqov-capsule seal` | Seal a draft capsule — validates the manifest against the schema, scans for credentials, writes checksums, transitions state (`--no-validate` skips the schema check) |
-| `marqov-capsule verify` | Verify integrity of a sealed capsule directory **or archive** — all three digest-chain layers, `--id` for the trusted capsule ID |
+| `marqov-capsule verify` | Verify integrity of a sealed capsule directory **or archive** — all three digest-chain layers and the lifecycle state, `--id` for the trusted capsule ID |
 | `marqov-capsule inspect` | Print a human-readable summary of capsule metadata |
 | `marqov-capsule open` | Verify integrity and extract a capsule to a destination directory |
 | `marqov-capsule pack` | Pack a sealed capsule directory into a deterministic `.capsule` archive; refuses to replace an existing archive without `--force` |
@@ -152,11 +152,12 @@ Once sealed, the capsule ID is stable. Any modification to payload files or mani
 
 ## Integrity verification
 
-`verify` and `open` check all three layers of the digest chain (spec §6):
+`verify` and `open` check all three layers of the digest chain, then the lifecycle state (spec §6):
 
 1. Each payload file is hashed and compared against `.checksums`, which pins a **closed set** — a file present on disk but absent from `.checksums` is an injected file and fails verification.
 2. `.checksums` is hashed and compared against `checksums_digest` in the manifest. This is what makes the capsule tamper-*evident*: editing a payload and re-running `save_checksums` satisfies layer 1, but the manifest still pins the original `.checksums` bytes.
 3. The capsule ID is recomputed from the canonical JSON of the manifest and compared against a trusted ID you supply.
+4. `lifecycle_state` must be `sealed` or `archived`. A sealed manifest edited back to `draft` keeps a valid digest chain and changes only the capsule ID, so without `--id` nothing else would catch it. This check runs with or without `--id` (from 0.2.5).
 
 ```bash
 marqov-capsule seal .                 # prints: Sealed: <capsule-id>
