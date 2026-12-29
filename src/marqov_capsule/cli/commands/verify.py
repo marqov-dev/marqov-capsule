@@ -6,7 +6,7 @@ from pathlib import Path
 
 import click
 
-from marqov_capsule.archive import payload_digest, unpack_capsule
+from marqov_capsule.archive import is_archive, payload_digest, unpack_capsule
 from marqov_capsule.cli._manifest import check_expected_id
 from marqov_capsule.verifier import CapsuleVerifier
 
@@ -37,7 +37,7 @@ def verify(capsule: str, expected_id: str | None, as_json: bool) -> None:
         sys.exit(0 if result["status"] == "pass" else 1)
 
     # An archive: unpack to a temporary directory and verify the contents.
-    if not tarfile.is_tarfile(str(path)):
+    if not is_archive(path):
         message = f"{path} is not a capsule directory or archive"
         if as_json:
             click.echo(json.dumps({"status": "fail", "errors": [message]}))
