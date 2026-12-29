@@ -34,7 +34,8 @@ MAX_CHECKSUM_PATH_BYTES = 4096
 # one-way transition (spec §4: draft/runnable -> sealed -> archived, no
 # backward moves); re-sealing one of these would mint a fresh ID over mutated
 # content while presenting the result as an original seal.
-_TERMINAL_STATES = frozenset({"sealed", "archived"})
+# A tuple, not a set: an untrusted manifest can put an unhashable value here.
+_TERMINAL_STATES = ("sealed", "archived")
 
 # Manifest fields that describe one particular seal or one particular run. A
 # capsule derived from a sealed parent starts without them: it has not been

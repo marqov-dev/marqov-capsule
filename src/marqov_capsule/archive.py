@@ -21,6 +21,7 @@ import os
 import tarfile
 import unicodedata
 import warnings
+import zlib
 from pathlib import Path, PurePosixPath
 
 import yaml
@@ -39,6 +40,14 @@ MAX_UNPACK_BYTES = 1024**3
 MAX_CHECKSUMS_BYTES = 16 * 1024**2
 
 _PACKABLE_STATES = ("sealed", "archived")
+
+# What a damaged archive raises from inside tarfile that is not a TarError: a
+# cut-off stream, a corrupt deflate block, a failed gzip checksum, and a header
+# number too large for the platform's integers.
+_CORRUPT_ARCHIVE_ERRORS = (EOFError, zlib.error, gzip.BadGzipFile, OverflowError)
+
+# Largest member timestamp accepted, in seconds either side of 1970.
+_MAX_ABS_MTIME = 2**53
 
 
 def pack_capsule(
@@ -222,6 +231,11 @@ def unpack_capsule(
             raise ValueError(
                 f"archive inflates to {total} bytes, which exceeds the {max_bytes}-byte limit"
             )
+        # A timestamp the platform cannot store fails only after files have been
+        # written, so refuse it here. Written to refuse NaN as well.
+        for name, member in members_by_name.items():
+            if not abs(member.mtime) <= _MAX_ABS_MTIME:
+                raise ValueError(f"archive member has an out-of-range timestamp: {name!r}")
         destination = output_dir / capsule_dir_name
         if destination.exists() or destination.is_symlink():
             raise ValueError(f"Capsule destination already exists: {destination}")
@@ -232,13 +246,10 @@ def unpack_capsule(
         # admits older 3.10/3.11 patch releases where it raises TypeError and
         # kills the whole unpack path.  Feature-detect it and fall back to a
         # hand-rolled safe extraction that guards traversal and links.
-        try:
-            if _extractall_filter_supported():
-                tf.extractall(path=str(output_dir), filter="data")
-            else:
-                _safe_extractall(tf, output_dir)
-        except EOFError as exc:
-            raise ValueError(f"archive is truncated or corrupt: {archive_path}") from exc
+        if _extractall_filter_supported():
+            tf.extractall(path=str(output_dir), filter="data")
+        else:
+            _safe_extractall(tf, output_dir)
 
     return output_dir / capsule_dir_name
 
@@ -246,10 +257,11 @@ def unpack_capsule(
 class _open_archive:
     """``tarfile.open(path, "r:gz")`` whose read errors are ``ValueError``.
 
-    A gzip stream cut off after its header raises ``EOFError`` from inside
-    tarfile — neither an ``OSError`` nor a ``TarError`` — and a stream that is
-    not gzip at all raises ``tarfile.ReadError``. Both are "this is not a
-    capsule archive", which the public API documents as ``ValueError`` (#124).
+    A damaged archive raises ``_CORRUPT_ARCHIVE_ERRORS`` from inside tarfile —
+    not ``TarError`` — and a stream that is not gzip at all
+    raises ``tarfile.ReadError``. Both are "this is not a capsule archive", which
+    the public API documents as ``ValueError`` (#124). The first kind is also
+    translated when it surfaces later, while the ``with`` body reads a member.
     """
 
     def __init__(self, archive_path: Path):
@@ -262,21 +274,34 @@ class _open_archive:
             # Read the whole member table now so a truncated stream fails here,
             # as ValueError, rather than from a later getmembers()/extract.
             self._tf.getmembers()
-        except EOFError as exc:
+        except _CORRUPT_ARCHIVE_ERRORS as exc:
             self._close()
-            raise ValueError(f"archive is truncated or corrupt: {self.archive_path}") from exc
+            raise self._corrupt() from exc
         except tarfile.TarError as exc:
             self._close()
             raise ValueError(f"not a capsule archive: {self.archive_path}: {exc}") from exc
         return self._tf
 
-    def __exit__(self, *exc_info):
+    def __exit__(self, exc_type, exc, traceback):
         self._close()
+        if isinstance(exc, _CORRUPT_ARCHIVE_ERRORS):
+            raise self._corrupt() from exc
+
+    def _corrupt(self) -> ValueError:
+        return ValueError(f"archive is truncated or corrupt: {self.archive_path}")
 
     def _close(self):
         if self._tf is not None:
             self._tf.close()
             self._tf = None
+
+
+def is_archive(path: str | Path) -> bool:
+    """``tarfile.is_tarfile``, except that a damaged archive is ``False``, not an error."""
+    try:
+        return tarfile.is_tarfile(str(path))
+    except _CORRUPT_ARCHIVE_ERRORS:
+        return False
 
 
 def _single_root_layout(tf: tarfile.TarFile) -> tuple[str, dict[str, tarfile.TarInfo]]:
@@ -521,7 +546,4 @@ def _extract_checksums_from_archive(archive_path: Path) -> bytes:
         f = tf.extractfile(member)
         if f is None:
             raise ValueError(".checksums must be a regular file member of the archive")
-        try:
-            return f.read()
-        except EOFError as exc:
-            raise ValueError(f"archive is truncated or corrupt: {archive_path}") from exc
+        return f.read()

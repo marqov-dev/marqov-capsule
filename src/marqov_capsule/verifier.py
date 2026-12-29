@@ -54,7 +54,8 @@ _PATH_ESCAPES = {"%25": "%", "%5C": "\\", "%0A": "\n", "%0D": "\r"}
 
 # The capsule ID format version this implementation computes and can compare.
 _SUPPORTED_ID_VERSION = 1
-_FINAL_LIFECYCLE_STATES = frozenset({"sealed", "archived"})
+# A tuple, not a set: an untrusted manifest can put an unhashable value here.
+_FINAL_LIFECYCLE_STATES = ("sealed", "archived")
 _MAX_SAMPLE_SHOTS = 2**53 - 1
 
 
