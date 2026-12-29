@@ -115,8 +115,10 @@ ignore_missing_imports = true
 # only ever imported lazily inside verifier.py, so skip its stubs (mypy follows
 # .pyi files regardless of follow_imports unless follow_imports_for_stubs is
 # set) rather than raise python_version above the package's floor.
+# rpds >= 2026.12.2 (pulled in by jsonschema's stubs) has the same problem with
+# PEP 695 type parameters.
 [[tool.mypy.overrides]]
-module = "numpy.*"
+module = ["numpy.*", "rpds.*"]
 follow_imports = "skip"
 follow_imports_for_stubs = true
 
