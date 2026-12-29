@@ -317,7 +317,12 @@ def _single_root_layout(tf: tarfile.TarFile) -> tuple[str, dict[str, tarfile.Tar
     for member in tf.getmembers():
         name = member.name.rstrip("/")
         parts = PurePosixPath(name)
-        if not name or parts.is_absolute() or ".." in parts.parts or parts.as_posix() != name:
+        if (
+            not parts.parts  # "" or "."
+            or parts.is_absolute()
+            or ".." in parts.parts
+            or parts.as_posix() != name
+        ):
             raise ValueError(f"Refusing unsafe archive member: {member.name!r}")
         if name in members_by_name:
             raise ValueError(f"Duplicate archive member: {name!r}")

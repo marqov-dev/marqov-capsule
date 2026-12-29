@@ -6,8 +6,9 @@
 
 - `verify`, `unpack` and `payload_digest` no longer crash on some damaged
   capsules; they refuse them cleanly. A `lifecycle_state` that is a mapping or a
-  list, a corrupt compressed stream, and an archive header with an oversized
-  number each raised an exception instead. No damaged capsule was accepted.
+  list, a corrupt compressed stream, an archive header with an oversized number,
+  and an archive member named `.` each raised an exception instead. No damaged
+  capsule was accepted.
 - `unpack` refuses an out-of-range member timestamp before writing any file.
   It previously failed part-way and left files behind.
 
