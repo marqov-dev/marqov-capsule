@@ -90,6 +90,9 @@ DAMAGE = {
     "size-of-file": lambda raw: gzip.compress(
         _set_header_field(gzip.decompress(raw), b"cap/payload.bin", 124, HUGE)
     ),
+    "member-named-dot": lambda raw: gzip.compress(
+        _set_header_field(gzip.decompress(raw), b"cap/payload.bin", 0, b".".ljust(100, b"\0"))
+    ),
 }
 
 
